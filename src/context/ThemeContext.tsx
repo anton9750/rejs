@@ -1,4 +1,4 @@
-import { createContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useEffect, useState, type ReactNode } from 'react'
 import { ThemeProvider as StyledThemeProvider } from 'styled-components'
 import { themes, type ThemeMode } from '../styles/theme'
 
@@ -27,7 +27,15 @@ export function ThemeContextProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEY, next)
   }
 
-  const value = useMemo(() => ({ mode, setMode }), [mode])
+  function buildValue() {
+    return { mode, setMode }
+  }
+
+  const [value, setValue] = useState(buildValue)
+
+  useEffect(() => {
+    setValue(buildValue())
+  }, [mode])
 
   return (
     <ThemeContext.Provider value={value}>

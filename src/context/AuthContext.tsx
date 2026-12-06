@@ -1,22 +1,24 @@
-import { createContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 
+// Definerer hvilke data og funktioner Context deler.
 export interface AuthContextValue {
   user: User | null
   loading: boolean
   configured: boolean
-  /** Starts the Google sign-in redirect. Resolves with an error message, or null on success. */
   signInWithGoogle: () => Promise<string | null>
   signOut: () => Promise<string | null>
 }
 
+// Opretter Context til global authentication.
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(isSupabaseConfigured)
 
+  // Henter sessionen og lytter efter ændringer i loginstatus.
   useEffect(() => {
     if (!supabase) return
 
@@ -25,38 +27,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false)
     })
 
-    // Fires on sign-in, sign-out and automatic token refresh
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next)
     })
+
+    // Afmelder lytteren, når komponenten fjernes.
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const value = useMemo<AuthContextValue>(
-    () => ({
-      user: session?.user ?? null,
-      loading,
-      configured: isSupabaseConfigured,
+  // Gør authentication-data tilgængelige for child-komponenter.
+  return (
+    <AuthContext.Provider
+      value={{
+        user: session?.user ?? null,
+        loading,
+        configured: isSupabaseConfigured,
 
-      signInWithGoogle: async () => {
-        if (!supabase) return 'not-configured'
-        // Must match an entry under "Redirect URLs" in Supabase. BASE_URL includes the GitHub Pages path.
-        const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: { redirectTo },
-        })
-        return error ? error.message : null
-      },
+        // Logger ind med Google via Supabase OAuth.
+        signInWithGoogle: async () => {
+          if (!supabase) return 'not-configured'
 
-      signOut: async () => {
-        if (!supabase) return null
-        const { error } = await supabase.auth.signOut()
-        return error ? error.message : null
-      },
-    }),
-    [session, loading],
+          const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`
+
+          const { error } = await supabase.auth.signInWithOAuth({
+            provider: 'google',
+            options: { redirectTo },
+          })
+
+          return error ? error.message : null
+        },
+
+        // Logger brugeren ud.
+        signOut: async () => {
+          if (!supabase) return null
+
+          const { error } = await supabase.auth.signOut()
+          return error ? error.message : null
+        },
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
   )
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

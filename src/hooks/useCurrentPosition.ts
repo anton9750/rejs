@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import type { LatLng } from '../types/content'
 
 export type PositionStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -8,7 +8,7 @@ export function useCurrentPosition() {
   const [position, setPosition] = useState<LatLng | null>(null)
   const [status, setStatus] = useState<PositionStatus>('idle')
 
-  const request = useCallback(() => {
+  const request = () => {
     if (!navigator.geolocation) {
       setStatus('error')
       return
@@ -23,7 +23,7 @@ export function useCurrentPosition() {
       () => setStatus('error'),
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 5 * 60 * 1000 },
     )
-  }, [])
+  }
 
   return { position, status, request }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { fetchWikiSummary } from '../services/wikipedia'
 import { HISTORICAL_FIGURES } from '../data/historicalFigures'
 
@@ -34,7 +34,7 @@ export function usePictureQuizQuestion() {
   const [question, setQuestion] = useState<PictureQuizQuestion | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const loadNextQuestion = useCallback(() => {
+  const loadNextQuestion = () => {
     let cancelled = false
     setLoading(true)
 
@@ -73,9 +73,11 @@ export function usePictureQuizQuestion() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }
 
-  useEffect(() => loadNextQuestion(), [loadNextQuestion])
+  useEffect(() => {
+    loadNextQuestion()
+  }, [])
 
   return { question, loading, loadNextQuestion }
 }
